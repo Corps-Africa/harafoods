@@ -1,83 +1,82 @@
-# HaRa Foods Ltd — website & online shop
+# HaRa Foods Ltd website
 
-WordPress + WooCommerce site for **HaRa Foods Ltd** (Bole, Savannah Region, Ghana) — *Naturally Solar Dried Goodness*.
-Built by Mos EdTech as part of the Corps Africa Alumni free website campaign.
+Online shop and company website for **HaRa Foods Ltd** (Bole, Savannah Region, Ghana), *Naturally Solar Dried Goodness*. It includes an admin dashboard where the team manages products, photos, orders and site content.
 
-- **Shop:** WooCommerce, prices in GH₵, delivery zones for Ghana, free pickup in Bole
-- **Payments:** Paystack (MTN MoMo, Telecel Cash, AirtelTigo Money, Visa, Mastercard) + pay on delivery
-- **Pages:** Home, About, Our Impact, Wholesale & Partnerships, News (blog), FAQ, Contact, Delivery & Returns, Terms, Privacy
-- **Extras:** WhatsApp click-to-chat (floating + per product), contact & wholesale enquiry forms saved in WP Admin, Google Map, Instagram/LinkedIn links, structured data for Google, branded order emails
+- **Stack:** Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS v4.
+- **Data:** Postgres (Neon on Vercel) through Drizzle ORM.
+- **Photos:** Vercel Blob.
+- **Payments:** Paystack (MTN MoMo, Telecel Cash, AirtelTigo Money, Visa/Mastercard) plus pay on delivery.
+- **Email (optional):** Resend.
 
-## Repository layout
+## What's included
 
-```
-docker-compose.yml          Local stack: WordPress 7 (PHP 8.3), MariaDB 11, WP-CLI
-bin/setup.sh                One command: download plugins, start Docker, provision
-bin/provision.sh / .php     Installs plugins, configures WooCommerce, seeds pages/products/menus
-bin/content/                Seed copy: pages.php, products.php (SAMPLE), posts.php (SAMPLE)
-bin/lib/blocks.php          Helpers that write valid block-editor markup
-wp-content/themes/hara/     Custom theme (presentation only)
-wp-content/mu-plugins/      "HaRa Core" site plugin: settings, WhatsApp, forms, shortcodes, SEO
-docs/                       Deployment guide, client guide, content checklist
-```
+| Area | Pages / features |
+|---|---|
+| Storefront | Home, Shop (with categories), product pages, cart, checkout with a delivery fee by Ghana region, order confirmation |
+| Company | About, Our impact, Wholesale & partnerships (enquiry form), News & stories, FAQ, Contact (form and Google Map), Delivery & returns, Terms, Privacy |
+| Integrations | WhatsApp click-to-chat (floating button and buttons on product and contact pages), Instagram and LinkedIn links, Google Maps, sitemap.xml, robots.txt, structured data for SEO |
+| Admin (`/admin`) | Dashboard; orders (status, payment, notes; cancelling returns stock); products (sizes, prices, stock, multiple photos that are resized automatically, main photo, featured/hidden); categories; enquiries; news posts; testimonials; delivery zones and fees; site settings (phone, WhatsApp, email, address, map, announcement bar, social links, pickup and pay-on-delivery options, notification emails); admin users and passwords |
 
-Functionality lives in the **must-use plugin** (`hara-core`) so it keeps working if the theme is ever changed;
-the theme only handles layout and styling.
+Storefront pages are cached and served instantly. Admin changes refresh the affected pages straight away.
 
-## Run it locally
+## Local development
 
-Requires Docker (with Compose) and git.
+You need Node 20.9+ and Docker.
 
 ```bash
-bin/setup.sh
+cp .env.example .env.local        # then edit AUTH_SECRET / ADMIN_* as you like
+docker compose up -d              # Postgres on localhost:5432
+npm install
+npm run db:migrate                # create tables
+npm run db:seed                   # admin user + sample products, zones, posts (safe to re-run)
+npm run dev                       # http://localhost:3000 — admin at /admin
 ```
 
-Then open http://localhost:8080 — admin at http://localhost:8080/wp-admin (user/password in `.env`, created from `.env.example`).
+Other scripts: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run db:generate` (after editing `src/db/schema.ts`), `npm run db:studio`.
 
-Useful commands:
+Without `BLOB_READ_WRITE_TOKEN`, uploaded photos go to `public/uploads/`. That folder is ignored by git and only works in development.
 
-```bash
-docker compose run --rm cli wp <command>                         # any WP-CLI command
-docker compose run --rm cli wp eval-file /scripts/provision.php  # re-run provisioning (idempotent)
-docker compose run --rm -e HARA_FORCE=1 cli wp eval-file /scripts/provision.php  # overwrite seeded content
-docker compose down        # stop      (add -v to wipe the database and start fresh)
+## Deploying to Vercel
+
+> **Plan:** Vercel's free Hobby plan is for non-commercial use only. An online shop needs **Vercel Pro** (about US$20/month), unless you move to another host. Neon's and Vercel Blob's free tiers are enough to start with.
+
+1. **Import** the GitHub repo into Vercel (framework preset: Next.js). The build command `vercel-build` runs the database migrations automatically before `next build`.
+2. **Database:** in the Vercel project, open *Storage* → *Create* → **Neon (Postgres)** and connect it to the project. This sets `DATABASE_URL`.
+3. **Photos:** *Storage* → *Create* → **Blob** and connect it. This sets `BLOB_READ_WRITE_TOKEN`.
+4. **Environment variables** (*Settings → Environment Variables*):
+   - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)
+   - `NEXT_PUBLIC_SITE_URL`: e.g. `https://harafoods.com`
+   - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: the first admin login
+   - `PAYSTACK_SECRET_KEY`: from Paystack → Settings → API Keys (start with the `sk_test_…` key, then switch to `sk_live_…`)
+   - `RESEND_API_KEY` and `EMAIL_FROM` (optional): order and enquiry emails. Verify the sending domain in Resend first.
+5. **Deploy.** Then create the first admin and the starting data once, from your computer, against the production database:
+   ```bash
+   vercel env pull .env.production.local
+   npx tsx --env-file=.env.production.local scripts/seed.ts
+   ```
+   The seed only adds data that's missing. Delete the `[SAMPLE]` products and posts in the admin once the real ones are in.
+6. **Paystack webhook:** in Paystack → Settings → API Keys & Webhooks, set the webhook URL to
+   `https://YOUR-DOMAIN/api/paystack/webhook`. Payments are also confirmed when the customer returns to the site, so the webhook is a safety net.
+7. **Domain:** *Settings → Domains*, add the domain and follow the DNS instructions.
+8. Sign in at `/admin` and **change the password** (*Admin users*). Then fill in *Site settings*, especially the WhatsApp number, which turns on all the WhatsApp buttons.
+
+## Project layout
+
+```
+src/app/(site)/        public website pages
+src/app/admin/         admin dashboard (login, (panel)/…, _actions/ server actions)
+src/app/api/paystack/  payment callback + webhook
+src/components/        site, shop, cart, forms and admin components
+src/db/schema.ts       database tables
+src/lib/               catalog (cached reads), settings, auth, orders, paystack, storage, email
+scripts/               migrate + seed
+drizzle/               SQL migrations
 ```
 
-Provisioning only rewrites pages/posts that are unchanged since they were seeded — anything edited in WP Admin is left alone.
+How it works:
+- **Prices** are stored in pesewas (integers).
+- **Checkout** re-prices every order on the server and checks stock.
+- **Stock** is deducted once: when a pay-on-delivery order is placed, or when a Paystack payment is confirmed.
+- **Admin access:** pages and actions check the session (`requireAdmin`), and `src/proxy.ts` redirects signed-out visitors to the login page.
 
-## Placeholder content — must be replaced before launch
-
-Nothing below is real yet. See **[docs/CONTENT-CHECKLIST.md](docs/CONTENT-CHECKLIST.md)** for the full list of what we need from HaRa Foods.
-
-| Item | Where | Status |
-|---|---|---|
-| 11 products (names, sizes, **prices**) | Products — SKUs start with `SAMPLE-` | Invented for layout; replace |
-| Product photos | Products | Branded "photo coming soon" image |
-| Delivery fees (GH₵20 / 40 / 60) | WooCommerce → Settings → Shipping | Placeholder |
-| Phone & WhatsApp number | HaRa Settings | Empty — WhatsApp button stays hidden until set |
-| Testimonials | Testimonials | 3 samples, clearly marked |
-| Blog posts | Posts | 3 samples, clearly marked |
-| Team bios/photos, founding story, vision | About page | `[To be confirmed]` markers |
-| Impact numbers, partner logos | Our impact page | `[#]` markers |
-| Terms, privacy, delivery & returns | Legal pages | Templates — client to review |
-| Paystack API keys | WooCommerce → Settings → Payments → Paystack | Disabled until keys are added |
-
-Search the admin for `[` or `SAMPLE` to find every placeholder.
-
-## Deploying
-
-See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. Short version: any host with PHP 8.3+, MySQL/MariaDB and HTTPS;
-install WordPress, upload the theme + mu-plugin, install WooCommerce and Paystack from the plugin directory,
-run `provision.php` with WP-CLI (or migrate the local database).
-
-## Brand
-
-| Token | Hex | Use |
-|---|---|---|
-| Leaf green | `#1F6B2A` | Links, accents |
-| Deep green | `#123F1B` | Headings, footer, dark sections |
-| Harvest orange | `#E3600B` | Primary buttons, prices |
-| Sun yellow | `#F6B42C` | Highlights |
-| Cream | `#FFF8EC` | Page background |
-
-Colours were sampled from the HaRa Foods logo. Fonts: Fraunces (headings) and DM Sans (body), from Google Fonts.
+See [docs/CONTENT-CHECKLIST.md](docs/CONTENT-CHECKLIST.md) for what HaRa Foods still needs to provide.

@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+/* Brand palette sampled from the HaRa Foods logo. */
+@theme {
+  --color-leaf: #1f6b2a;
+  --color-leaf-600: #185a22;
+  --color-forest: #123f1b;
+  --color-sprout: #8cc152;
+  --color-harvest: #e3600b;
+  --color-harvest-600: #c24f06;
+  --color-sun: #f6b42c;
+  --color-sun-200: #ffe6a8;
+  --color-sky: #1e5aa8;
+  --color-cream: #fff8ec;
+  --color-sand: #f6ebd6;
+  --color-ink: #1d2b1f;
+  --color-ink-soft: #4a5a4c;
+  --color-line: #e6dcc8;
+
+  --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(18 63 27 / 0.06), 0 8px 24px rgb(18 63 27 / 0.08);
+  --shadow-lift: 0 18px 50px rgb(18 63 27 / 0.16);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-forest;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-sun);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::selection {
+    background: var(--color-sun-200);
+  }
+}
+
+/* Base button, reusable via @apply in the variants below (Tailwind v4 needs @utility for that). */
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-transparent px-6 py-2.5 text-base leading-tight font-bold no-underline transition hover:-translate-y-px disabled:pointer-events-none disabled:opacity-60;
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1244px] px-4 sm:px-6 lg:px-8;
+  }
+  .section {
+    @apply py-14 sm:py-20 lg:py-24;
+  }
+  .eyebrow {
+    @apply mb-3 inline-block text-[0.8rem] font-bold tracking-[0.14em] text-harvest uppercase;
+  }
+  .lead {
+    @apply text-lg text-ink-soft sm:text-xl;
+  }
+
+  .btn-primary {
+    @apply btn bg-harvest text-white shadow-[0_6px_18px_rgb(227_96_11/0.28)] hover:bg-harvest-600;
+  }
+  .btn-dark {
+    @apply btn bg-forest text-white hover:bg-leaf;
+  }
+  .btn-ghost {
+    @apply btn border-current bg-transparent text-forest hover:border-forest hover:bg-forest hover:text-white;
+  }
+  .btn-whatsapp {
+    @apply btn bg-[#25D366] text-[#0B3D1E] hover:bg-[#1EBE5A];
+  }
+  .btn-sm {
+    @apply min-h-10 px-4 py-1.5 text-sm;
+  }
+
+  .card {
+    @apply rounded-[18px] bg-white shadow-[var(--shadow-card)];
+  }
+
+  .field {
+    @apply mb-4 block;
+  }
+  .field > span:first-child,
+  .label {
+    @apply mb-1.5 block text-sm font-bold text-forest;
+  }
+  .input {
+    @apply block min-h-12 w-full rounded-xl border-[1.5px] border-line bg-cream px-3.5 py-2.5 text-base text-ink transition outline-none focus:border-leaf focus:bg-white focus:ring-4 focus:ring-leaf/15;
+  }
+  textarea.input {
+    @apply min-h-32 resize-y;
+  }
+  .hint {
+    @apply mt-1 block text-sm text-ink-soft;
+  }
+
+  .prose-hara {
+    @apply text-[1.08rem] text-ink;
+  }
+  .prose-hara p,
+  .prose-hara ul {
+    @apply mb-4;
+  }
+  .prose-hara ul {
+    @apply list-disc pl-6;
+  }
+  .prose-hara li {
+    @apply mb-1.5;
+  }
+  .prose-hara h2 {
+    @apply mt-10 mb-3 text-3xl;
+  }
+  .prose-hara h3 {
+    @apply mt-8 mb-2 text-xl;
+  }
+  .prose-hara a {
+    @apply font-semibold text-leaf underline underline-offset-3 hover:text-harvest-600;
+  }
+}
+
+/* Hero illustration until real photography arrives. */
+.hero-art {
+  background: url("/brand/hero-art.svg") center / contain no-repeat;
+  filter: drop-shadow(0 30px 40px rgb(18 63 27 / 0.12));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
