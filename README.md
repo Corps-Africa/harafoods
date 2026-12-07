@@ -41,7 +41,7 @@ Without `BLOB_READ_WRITE_TOKEN`, uploaded photos go to `public/uploads/`. That f
 > **Plan:** Vercel's free Hobby plan is for non-commercial use only. An online shop needs **Vercel Pro** (about US$20/month), unless you move to another host. Neon's and Vercel Blob's free tiers are enough to start with.
 
 1. **Import** the GitHub repo into Vercel (framework preset: Next.js). The build command `vercel-build` runs the database migrations automatically before `next build`.
-2. **Database:** in the Vercel project, open *Storage* → *Create* → **Neon (Postgres)** and connect it to the project. This sets `DATABASE_URL`.
+2. **Database (required before the first build succeeds):** in the Vercel project, open *Storage* → *Create Database* → **Neon (Postgres)** and connect it to the project for Production and Preview. This sets `DATABASE_URL` (a `POSTGRES_URL` or custom-prefixed name also works). Without it the build stops with “No database connection string found”.
 3. **Photos:** *Storage* → *Create* → **Blob** and connect it. This sets `BLOB_READ_WRITE_TOKEN`.
 4. **Environment variables** (*Settings → Environment Variables*):
    - `AUTH_SECRET`: a long random string (`openssl rand -base64 32`)

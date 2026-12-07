@@ -10,9 +10,9 @@ import postgres from "postgres";
 import bcrypt from "bcryptjs";
 import { count, eq } from "drizzle-orm";
 import * as schema from "../src/db/schema";
+import { databaseUrl } from "../src/db/url";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL is not set");
+const url = databaseUrl();
 const client = postgres(url, { max: 1, prepare: false });
 const db = drizzle(client, { schema });
 
